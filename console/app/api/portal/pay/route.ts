@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { redirectOrigin } from "@/lib/session";
 import { getDb } from "@/lib/store";
 import { PORTAL_COOKIE, readPortalSession } from "@/lib/portal";
 import { coursePriceCents } from "@/lib/mobile-commerce";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
  * against that reference.
  */
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin;
+  const origin = redirectOrigin(request);
   const back = (query: string) => NextResponse.redirect(new URL(`/portal?${query}`, origin), 303);
 
   const learnerId = readPortalSession((await cookies()).get(PORTAL_COOKIE)?.value);

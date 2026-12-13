@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, authEnabled, verifySession } from "@/lib/session";
+import { SESSION_COOKIE, authEnabled, requestOrigin, verifySession } from "@/lib/session";
 import { normalizeDomain, publicHosts } from "@/lib/branding";
 import { SSO_EMAIL_HEADER, ssoEnabled } from "@/lib/sso";
 
@@ -126,15 +126,21 @@ export async function middleware(request: NextRequest) {
   // The proxy in front of the app has already authenticated this visitor and
   // handed over the identity. Mint the console session from it instead of asking
   // for the password a second time; the route refuses unknown accounts.
+  // Build the bounce from the address the browser used. `nextUrl` is the
+  // server's own view of the request, and behind the loopback proxy that is
+  // http://localhost:8094 — a redirect there takes the visitor nowhere. The
+  // proxy forwards the real host in Host/x-forwarded-host, which is what
+  // requestOrigin reads. (CONSOLE_ORIGIN cannot be read from the edge runtime,
+  // so the headers are the source here; the route handlers prefer it.)
+  const origin = requestOrigin(request);
+
   if (ssoEnabled() && request.headers.get(SSO_EMAIL_HEADER)) {
-    const sso = request.nextUrl.clone();
-    sso.pathname = "/api/auth/sso";
+    const sso = new URL("/api/auth/sso", origin);
     sso.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(sso);
   }
 
-  const login = request.nextUrl.clone();
-  login.pathname = "/login";
+  const login = new URL("/login", origin);
   login.search = `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(login);
 }

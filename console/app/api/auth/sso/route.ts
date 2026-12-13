@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, SESSION_TTL_SECONDS, issueSession, requestOrigin, safeNext } from "@/lib/session";
+import { SESSION_COOKIE, SESSION_TTL_SECONDS, issueSession, redirectOrigin, safeNext } from "@/lib/session";
 import { getDb, logAuthEvent, mutate, nowIso } from "@/lib/store";
 import { openLoginSession } from "@/lib/login-sessions";
 import { notifyNewSource } from "@/lib/alerts";
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   // Redirect against the origin this console is published at when it is
   // configured, so a forged x-forwarded-host cannot turn the bounce into an
   // open redirect. requestOrigin is the fallback for local development.
-  const origin = (process.env.CONSOLE_ORIGIN || "").replace(/\/+$/, "") || requestOrigin(request);
+  const origin = redirectOrigin(request);
   const url = new URL(request.url);
   const next = safeNext(url.searchParams.get("next") || "/");
   const bounce = (reason: string) =>
