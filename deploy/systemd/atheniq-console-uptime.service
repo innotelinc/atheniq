@@ -6,6 +6,10 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=tutor
+# The site relay can take ~150 s to answer end-of-DATA, so a failed probe with
+# an email alert outlives systemd's 90 s start timeout. The alert still goes out;
+# the notifier's own socket timeout is ATHENIQ_SMTP_TIMEOUT (default 180).
+TimeoutStartSec=300
 # generation-sso skips auth for /api/health only, so this crosses the same
 # NPM -> oauth2-proxy -> console path staff use and fails on a proxy 502.
 Environment=ATHENIQ_CONSOLE_HEALTH_URL=https://ai.atheniq.courses/api/health
@@ -16,5 +20,6 @@ Environment=ATHENIQ_CONSOLE_HEALTH_URL=https://ai.atheniq.courses/api/health
 #   Environment=ATHENIQ_SMTP_HOST=mail.example.edu
 #   Environment=ATHENIQ_SMTP_PORT=25
 #   Environment=ATHENIQ_SMTP_FROM=atheniq-uptime@example.edu
+#   (optional) Environment=ATHENIQ_SMTP_TIMEOUT=180
 #   (optional) Environment=ATHENIQ_ALERT_WEBHOOK_URL=https://...
 ExecStart=/bin/bash /home/tutor/atheniq/scripts/check-console-health.sh

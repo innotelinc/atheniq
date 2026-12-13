@@ -327,6 +327,8 @@ export type AuthOutcome =
   | "blocked_domain"
   | "totp_failed"
   | "recovery_used"
+  /** The proxy authenticated someone the console's group policy refuses. */
+  | "sso_refused"
   | "passkey_failed";
 
 export interface AuthEvent {

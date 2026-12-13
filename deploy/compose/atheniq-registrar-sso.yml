@@ -66,7 +66,7 @@ services:
     env_file: ./console-sso.env
     command:
       - --provider=oidc
-      - --oidc-issuer-url=https://auth.cerulean.innotel.us/application/o/atheniq-registrar/
+      - --oidc-issuer-url=https://auth.innotel.us/application/o/atheniq-registrar/
       - --oidc-groups-claim=groups
       - --scope=openid email profile groups
       # Authentik sets email_verified: false; the door is --allowed-group.
@@ -116,7 +116,7 @@ services:
       - --skip-auth-route=^/site($|[/?])
       # The app cannot walk an Authentik redirect; it signs in with bearer tokens.
       - --skip-auth-route=^/api/mobile($|[/?])
-      - --upstream=http://127.0.0.1:8094
+      - --upstream=http://127.0.0.1:8090
       - --http-address=0.0.0.0:8092
       - --silence-ping-logging=true
     depends_on:
