@@ -44,12 +44,20 @@ export function requestOrigin(request: { url: string; headers: Headers }): strin
   return `${proto}://${host}`;
 }
 
-/** Web Crypto wants an ArrayBuffer-backed view, not a possibly shared one. */
-function toBuffer(text: string): ArrayBuffer {
-  const bytes = new TextEncoder().encode(text);
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return buffer;
+/**
+ * Web Crypto wants an ArrayBuffer-backed view, not a possibly shared one, and
+ * it must be a *view*: middleware runs in the edge sandbox, whose `ArrayBuffer`
+ * constructor is a different realm from the Node webcrypto that checks the
+ * argument. A bare ArrayBuffer then fails `instanceof ArrayBuffer` there and
+ * every signed-in request answers 500 (ERR_INVALID_ARG_TYPE from importKey).
+ * The typed array passes the realm-independent `ArrayBuffer.isView` check, and
+ * is backed by a fresh buffer so nothing shared slips through.
+ */
+function toBuffer(text: string): BufferSource {
+  // TextEncoder allocates a fresh, plain (never shared) buffer, and hands back
+  // a view rather than the buffer itself — which is the part that survives the
+  // realm boundary above.
+  return new TextEncoder().encode(text);
 }
 
 async function hmac(payload: string): Promise<string> {
