@@ -22,10 +22,58 @@
 export const SSO_EMAIL_HEADER = "x-auth-request-email";
 export const SSO_USER_HEADER = "x-auth-request-user";
 export const SSO_GROUPS_HEADER = "x-auth-request-groups";
+export const SSO_PEER_HEADER = "x-peer-address";
 
 /** Is this deployment allowed to believe the proxy's identity headers? */
 export function ssoEnabled(): boolean {
   return process.env.AUTH_SSO_TRUST_PROXY === "1";
+}
+
+/**
+ * Addresses allowed to speak for the proxy: loopback, plus anything the
+ * deployment adds in AUTH_SSO_PROXY_ADDRS for a proxy on another host.
+ */
+function trustedPeers(): string[] {
+  const extra = (process.env.AUTH_SSO_PROXY_ADDRS || "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  return ["127.0.0.1", "::1", "::ffff:127.0.0.1", ...extra];
+}
+
+/** Is `peer` one of the allowlisted addresses, or inside one of their subnets? */
+function peerMatches(peer: string, allowed: string): boolean {
+  if (peer === allowed) return true;
+  const [subnet, bits] = allowed.split("/");
+  if (bits === undefined) return false;
+  const width = Number(bits);
+  if (!Number.isInteger(width) || width < 0 || width > 32) return false;
+
+  const toLong = (address: string): number | null => {
+    const parts = address.replace(/^::ffff:/, "").split(".");
+    if (parts.length !== 4) return null;
+    const octets = parts.map(Number);
+    if (octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) return null;
+    return ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0;
+  };
+
+  const [left, right] = [toLong(peer), toLong(subnet)];
+  if (left === null || right === null) return false;
+  const mask = width === 0 ? 0 : (0xffffffff << (32 - width)) >>> 0;
+  return (left & mask) === (right & mask);
+}
+
+/**
+ * Did this request reach us from the proxy itself?
+ *
+ * The address comes from server.mjs, which stamps the TCP peer on every
+ * request and overwrites whatever the caller sent. Under plain `next start`
+ * the header is absent, so the answer is no — a deployment that wants SSO runs
+ * the wrapper, which is what `npm run start` does.
+ */
+export function ssoPeerAllowed(request: Request): boolean {
+  const peer = (request.headers.get(SSO_PEER_HEADER) || "").trim();
+  return peer !== "" && trustedPeers().some((allowed) => peerMatches(peer, allowed));
 }
 
 /** Group an SSO identity must carry, when the deployment names one. */

@@ -6,7 +6,7 @@ import { openLoginSession } from "@/lib/login-sessions";
 import { notifyNewSource } from "@/lib/alerts";
 import { requestSource } from "@/lib/request-source";
 import { describeDomains, emailAllowed } from "@/lib/email-policy";
-import { ssoEnabled, ssoGroupAllowed, ssoIdentity, ssoRequiredGroup } from "@/lib/sso";
+import { ssoEnabled, ssoGroupAllowed, ssoIdentity, ssoPeerAllowed, ssoRequiredGroup } from "@/lib/sso";
 import type { Staff } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,12 @@ export async function GET(request: Request) {
   const next = safeNext(url.searchParams.get("next") || "/");
   const bounce = (reason: string) =>
     NextResponse.redirect(new URL(`/login?error=${reason}&next=${encodeURIComponent(next)}`, origin), 303);
+
+  // Refuse before reading any identity: a caller that is not the proxy cannot
+  // make us believe the headers it typed (see server.mjs and ssoPeerAllowed).
+  if (ssoEnabled() && !ssoPeerAllowed(request)) {
+    return bounce("sso-peer");
+  }
 
   if (!ssoEnabled()) {
     // Reached by hand on a deployment that does not trust the proxy.
