@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { mailerConfig } from "./mailer";
 import { buildSeed, DEFAULT_SETTINGS } from "./seed";
 import { bootstrapStaff } from "./staff";
 import type { Activity, ActorRef, AuthEvent, Database, Settings } from "./types";
@@ -180,7 +181,7 @@ export function publicSettings(settings: Settings) {
       signara: Boolean(settings.signara.apiKey),
       ai: Boolean(settings.ai.apiKey),
       lmsImport: Boolean(settings.lms.importUrl),
-      mail: Boolean(process.env.MAIL_API_KEY && process.env.MAIL_FROM),
+      mail: mailerConfig().configured,
       rotation: Boolean(process.env.SIGNARA_ADMIN_SECRET),
     },
   };
