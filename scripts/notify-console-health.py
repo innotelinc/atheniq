@@ -2,10 +2,16 @@
 """Deliver a failed console probe to the channels this deployment configured.
 
 Email is the site relay: mail.innotel.us on port 25, STARTTLS, no credentials —
-the path Mailcow accepts inbound mail from the LAN on. Port 587 with
+the path the site MTA accepts LAN mail on. Port 587 with
 `ATHENIQ_SMTP_USER`/`ATHENIQ_SMTP_PASSWORD` is supported for a relay that wants
 submission auth. A plain-text webhook (ntfy-style Title/Priority/Tags) is
 optional; this host uses email.
+
+The site relay can hold a message for ~150 s before it answers end-of-DATA
+(measured 2026-12-13 from three networks), so the socket timeout is generous
+and configurable through `ATHENIQ_SMTP_TIMEOUT`; the unit lifts systemd's 90 s
+start timeout to match. A short timeout turned every alert into "Connection
+unexpectedly closed: The read operation timed out".
 
 Run by check-console-health.sh after the probe has already failed. An
 unconfigured channel is skipped. The exit status is 1 when a configured channel
@@ -32,6 +38,7 @@ def email_alert(url: str, error: str) -> str | None:
     sender = os.environ.get("ATHENIQ_SMTP_FROM", "atheniq-uptime@innotel.us").strip()
     user = os.environ.get("ATHENIQ_SMTP_USER", "").strip()
     password = os.environ.get("ATHENIQ_SMTP_PASSWORD", "")
+    timeout = float(os.environ.get("ATHENIQ_SMTP_TIMEOUT", "180"))
     message = EmailMessage()
     message["From"] = sender
     message["To"] = recipient
@@ -41,7 +48,7 @@ def email_alert(url: str, error: str) -> str | None:
         f"URL: {url}\nError: {error}\n\n"
         "Sent by the atheniq-console-uptime timer on the AthenIQ host.\n"
     )
-    with smtplib.SMTP(host, port, timeout=10) as smtp:
+    with smtplib.SMTP(host, port, timeout=timeout) as smtp:
         if truthy(os.environ.get("ATHENIQ_SMTP_STARTTLS", "1")):
             smtp.starttls(context=ssl.create_default_context())
             smtp.ehlo()
