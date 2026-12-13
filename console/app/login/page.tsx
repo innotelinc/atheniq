@@ -2,6 +2,7 @@ import Link from "next/link";
 import { authEnabled, safeNext } from "@/lib/session";
 import { getDb } from "@/lib/store";
 import { PasskeySignIn } from "@/components/PasskeySignIn";
+import { ssoEnabled } from "@/lib/sso";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,10 @@ const ERRORS: Record<string, string> = {
   domain: "That account is not on a registered domain, so it cannot sign in.",
   expired: "That sign-in attempt expired. Sign in again.",
   locked: "Too many refused attempts for that address. Wait a few minutes and try again.",
+  "sso-unknown": "That single sign-on identity has no account in this console. Ask a registrar for access.",
+  "sso-group": "That account is not in the group this console accepts for single sign-on.",
+  "sso-no-identity": "The sign-in proxy passed no identity. Sign in with your password instead.",
+  "sso-disabled": "Single sign-on is not enabled on this host. Sign in with your password.",
 };
 
 export default async function LoginPage({
@@ -41,6 +46,17 @@ export default async function LoginPage({
               No console password is set on this host, so the console is open. Set AUTH_PASSWORD in .env to require a
               sign-in.
             </p>
+          )}
+
+          {enabled && ssoEnabled() && (
+            <div className="stack-sm">
+              <a className="btn" href={`/api/auth/sso?next=${encodeURIComponent(next)}`}>
+                Continue with AthenIQ
+              </a>
+              <span className="tiny muted">
+                Uses the same AthenIQ sign-in as the rest of the estate. Your password still works below.
+              </span>
+            </div>
           )}
 
           {enabled ? (

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, authEnabled, verifySession } from "@/lib/session";
 import { normalizeDomain, publicHosts } from "@/lib/branding";
+import { SSO_EMAIL_HEADER, ssoEnabled } from "@/lib/sso";
 
 /**
  * Two surfaces, one app:
@@ -115,6 +116,16 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ ok: false, error: "Sign in to use the console." }, { status: 401 });
+  }
+
+  // The proxy in front of the app has already authenticated this visitor and
+  // handed over the identity. Mint the console session from it instead of asking
+  // for the password a second time; the route refuses unknown accounts.
+  if (ssoEnabled() && request.headers.get(SSO_EMAIL_HEADER)) {
+    const sso = request.nextUrl.clone();
+    sso.pathname = "/api/auth/sso";
+    sso.search = `?next=${encodeURIComponent(pathname + search)}`;
+    return NextResponse.redirect(sso);
   }
 
   const login = request.nextUrl.clone();

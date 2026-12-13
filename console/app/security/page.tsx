@@ -26,6 +26,7 @@ const OUTCOME_LABELS: Record<string, string> = {
   invalid_password: "Wrong password",
   unknown_account: "No such account",
   blocked_domain: "Blocked domain",
+  sso_refused: "SSO refused",
   totp_failed: "Wrong two-factor code",
   recovery_used: "Recovery code used",
   passkey_failed: "Passkey rejected",
