@@ -21,7 +21,7 @@ export async function POST() {
     return ok({
       configured: false,
       sent: false,
-      detail: "No mail relay configured — set MAIL_API_KEY and MAIL_FROM in .env, then restart the console.",
+      detail: "No mail relay configured — set MAIL_SMTP_HOST/USER/PASS (or MAIL_API_KEY) and MAIL_FROM in .env, then restart the console.",
       to,
     });
   }

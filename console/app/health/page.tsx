@@ -4,6 +4,7 @@ import { authEnabled } from "@/lib/session";
 import { getDb } from "@/lib/store";
 import { can } from "@/lib/staff-policy";
 import { integrationHealth } from "@/lib/health";
+import { mailerConfig } from "@/lib/mailer";
 import { Card, Crumbs, PageHead, Stat, Topbar } from "@/components/ui";
 import { ExpiryForm } from "@/components/ExpiryForm";
 import { DigestPanel } from "@/components/DigestPanel";
@@ -152,7 +153,7 @@ export default async function HealthPage() {
                 alertsTo={db.settings.mail.alertsTo ?? ""}
                 cadenceDays={db.settings.mail.cadenceDays}
                 lastDigestAt={db.settings.mail.lastDigestAt}
-                mailConfigured={Boolean(process.env.MAIL_API_KEY && process.env.MAIL_FROM)}
+                mailConfigured={mailerConfig().configured}
               />
             </div>
           </Card>
