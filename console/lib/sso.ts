@@ -42,13 +42,39 @@ export interface SsoIdentity {
   groups: string[];
 }
 
-export function ssoIdentity(headers: Headers): SsoIdentity {
-  const email = (headers.get(SSO_EMAIL_HEADER) || "").trim().toLowerCase();
-  const name = (headers.get(SSO_USER_HEADER) || "").trim();
-  const groups = (headers.get(SSO_GROUPS_HEADER) || "")
+/**
+ * Display names and group claims come from outside; keep them printable and
+ * short so they cannot inject a line into the audit trail or a mail header.
+ * oauth2-proxy forwards the claim as the identity provider wrote it, which for
+ * some providers is a JSON array rather than a comma-separated list.
+ */
+function clean(value: string, limit = 120): string {
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, limit);
+}
+
+function parseGroups(raw: string): string[] {
+  const text = raw.trim();
+  if (!text) return [];
+  if (text.startsWith("[")) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((group): group is string => typeof group === "string").map((group) => clean(group)).filter(Boolean);
+      }
+    } catch {
+      // Not JSON after all; fall through to the list form.
+    }
+  }
+  return text
     .split(",")
-    .map((group) => group.trim())
+    .map((group) => clean(group))
     .filter(Boolean);
+}
+
+export function ssoIdentity(headers: Headers): SsoIdentity {
+  const email = (headers.get(SSO_EMAIL_HEADER) || "").trim().toLowerCase().slice(0, 200);
+  const name = clean(headers.get(SSO_USER_HEADER) || "", 80);
+  const groups = parseGroups(headers.get(SSO_GROUPS_HEADER) || "");
   return { email, name, groups };
 }
 

@@ -22,7 +22,10 @@ export const dynamic = "force-dynamic";
  * reason rather than in a half-session.
  */
 export async function GET(request: Request) {
-  const origin = requestOrigin(request);
+  // Redirect against the origin this console is published at when it is
+  // configured, so a forged x-forwarded-host cannot turn the bounce into an
+  // open redirect. requestOrigin is the fallback for local development.
+  const origin = (process.env.CONSOLE_ORIGIN || "").replace(/\/+$/, "") || requestOrigin(request);
   const url = new URL(request.url);
   const next = safeNext(url.searchParams.get("next") || "/");
   const bounce = (reason: string) =>
