@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { allowed, currentActor } from "@/lib/current-staff";
+import { redirectOrigin } from "@/lib/session";
 import { getDb, logActivity, mutate, nowIso } from "@/lib/store";
 import type { ActorRef } from "@/lib/types";
 
@@ -29,7 +30,7 @@ function localPart(name: string): string {
 }
 
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin;
+  const origin = redirectOrigin(request);
   const toDefault = (note: string) =>
     NextResponse.redirect(new URL(`/students?note=${encodeURIComponent(note)}`, origin), 303);
 

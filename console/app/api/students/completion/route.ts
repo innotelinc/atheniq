@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { allowed, currentActor } from "@/lib/current-staff";
+import { redirectOrigin } from "@/lib/session";
 import { getDb, logActivity, mutate, newId, nowIso } from "@/lib/store";
 import type { ActorRef, Completion } from "@/lib/types";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
  * enrollment finished so the student sees it as done in the portal.
  */
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin;
+  const origin = redirectOrigin(request);
   const toList = (note: string) =>
     NextResponse.redirect(new URL(`/students?note=${encodeURIComponent(note)}`, origin), 303);
 

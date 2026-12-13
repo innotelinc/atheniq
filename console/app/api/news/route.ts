@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { allowed, currentActor } from "@/lib/current-staff";
+import { redirectOrigin } from "@/lib/session";
 import { getDb, logActivity, mutate, newId, nowIso } from "@/lib/store";
 import type { ActorRef } from "@/lib/types";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * deciding a payment.
  */
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin;
+  const origin = redirectOrigin(request);
   const back = (note: string) =>
     NextResponse.redirect(new URL(`/news?note=${encodeURIComponent(note)}`, origin), 303);
 

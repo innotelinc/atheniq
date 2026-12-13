@@ -45,6 +45,18 @@ export function requestOrigin(request: { url: string; headers: Headers }): strin
 }
 
 /**
+ * Where a redirect should point.
+ *
+ * CONSOLE_ORIGIN, when the deployment sets it, is the address the console is
+ * published at — the one part of the request a caller cannot forge. Without it
+ * (local development, tests) the forwarded host decides.
+ */
+export function redirectOrigin(request: { url: string; headers: Headers }): string {
+  const configured = (process.env.CONSOLE_ORIGIN || "").trim().replace(/\/+$/, "");
+  return configured || requestOrigin(request);
+}
+
+/**
  * Web Crypto wants an ArrayBuffer-backed view, not a possibly shared one, and
  * it must be a *view*: middleware runs in the edge sandbox, whose `ArrayBuffer`
  * constructor is a different realm from the Node webcrypto that checks the

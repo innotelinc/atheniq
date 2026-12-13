@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { allowed, currentActor } from "@/lib/current-staff";
+import { redirectOrigin } from "@/lib/session";
 import { getDb, logActivity, mutate, nowIso } from "@/lib/store";
 import type { ActorRef } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
  * instead; both paths end at the same purchase row and the same access change.
  */
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin;
+  const origin = redirectOrigin(request);
   const toList = (note: string) =>
     NextResponse.redirect(new URL(`/students?note=${encodeURIComponent(note)}`, origin), 303);
 
