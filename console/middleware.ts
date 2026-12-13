@@ -34,6 +34,11 @@ const PUBLIC_PATHS = [
   /^\/api\/health\/digest(\/|$)/,
   /^\/_next\//,
   /^\/favicon\.ico$/,
+  // The uptime probe. generation-sso answers /api/health without a session
+  // (see deploy/compose/atheniq-sso.yml), so the app has to as well — otherwise
+  // the probe walks the proxy successfully and then reports a 401 forever. The
+  // route reports integration status, never a person or a credential.
+  /^\/api\/health(\/|$)/,
 ];
 
 const PUBLIC_SITE = /^\/site(\/|$)/;
