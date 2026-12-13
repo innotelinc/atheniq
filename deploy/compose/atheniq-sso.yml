@@ -104,15 +104,26 @@ services:
 
   # The generation console — `ai.atheniq.courses` → 192.168.1.59:8091. (Its old
   # name, `ai.lms.innotel.us`, is a 301 to the authoring home on the edge.)
+  #
+  # HOST NETWORKING, ON PURPOSE. The console answers on 127.0.0.1:8094 and
+  # believes sign-in headers only from loopback (console/lib/sso.ts). A bridge
+  # proxy could not reach that address, and the alternative — publishing the
+  # console on the LAN address — is exactly the hole the loopback bind closes.
+  # So this proxy runs on the host and dials 127.0.0.1:8094 directly. Its Redis
+  # comes in the same way, over the loopback port the session store publishes.
+  # The classroom proxy stays on the bridge: its upstream is a container.
   generation-sso:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.2
     container_name: generation-sso
     restart: unless-stopped
+    network_mode: host
     environment:
       - OAUTH2_PROXY_CLIENT_ID=${OAUTH2_PROXY_CLIENT_ID:?resolve it from the vault (cerulean/openmaic)}
       - OAUTH2_PROXY_CLIENT_SECRET=${OAUTH2_PROXY_CLIENT_SECRET:?resolve it from the vault (cerulean/openmaic)}
       - OAUTH2_PROXY_COOKIE_SECRET=${OAUTH2_PROXY_COOKIE_SECRET:?resolve it from the vault (cerulean/openmaic)}
-      - OAUTH2_PROXY_REDIS_CONNECTION_URL=${OAUTH2_PROXY_REDIS_CONNECTION_URL:?resolve it from the vault (cerulean/openmaic)}
+      # Same store as the classroom, reached on the host: the session store is
+      # one Redis, so a session opened at either door is valid at the other.
+      - "OAUTH2_PROXY_REDIS_CONNECTION_URL=redis://:${CLASSROOM_SSO_REDIS_PASSWORD:?resolve it from the vault (cerulean/openmaic)}@127.0.0.1:6380/0"
     command:
       - --provider=oidc
       - --oidc-issuer-url=https://auth.cerulean.innotel.us/application/o/classroom/
@@ -142,15 +153,13 @@ services:
       - --skip-auth-route=^/verify($|[/?])
       - --skip-auth-route=^/privacy($|[/?])
       - --skip-auth-route=^/api/health($|[/?])
-      - --upstream=http://192.168.1.59:8094
-      - --http-address=0.0.0.0:4180
+      - --upstream=http://127.0.0.1:8094
+      # Host networking means this port is the host's: the edge dials
+      # 192.168.1.59:8091, which is now this process rather than a publish.
+      - --http-address=0.0.0.0:8091
       - --silence-ping-logging=true
-    ports:
-      - "192.168.1.59:8091:4180"
     depends_on:
       - atheniq-sso-sessions
-    networks:
-      - atheniq
 
   # One session store for both doors. Deliberately the same instance: a session
   # written by one proxy is read by the other, which is what makes the pair one
@@ -174,12 +183,17 @@ services:
           --save "" \
           --appendonly no \
           --maxmemory-policy noeviction
+    ports:
+      # Loopback only, for the host-networked generation proxy above. The
+      # classroom proxy still reaches this store by service name.
+      - "127.0.0.1:6380:6379"
     networks:
       - atheniq
 
 networks:
-  # The OpenMAIC stack's network, so the classroom is reachable by name and the
-  # console (a host service, reached by its LAN address) needs nothing special.
+  # The OpenMAIC stack's network, so the classroom door reaches its app by name.
+  # The generation door is not here: it shares the host's loopback with the
+  # console it fronts, so it has no network of its own.
   atheniq:
     name: openmaic_default
     external: true

@@ -10,7 +10,9 @@ WorkingDirectory=/opt/atheniq-console
 EnvironmentFile=/etc/atheniq-console.env
 Environment=NODE_ENV=production
 Environment=PORT=8094
-ExecStart=/opt/node/bin/node /opt/atheniq-console/node_modules/next/dist/bin/next start -p 8094 -H 0.0.0.0
+# The wrapper, not `next start`: server.mjs stamps the real socket peer on each
+# request, and that is the only address the SSO route is allowed to trust.
+ExecStart=/opt/node/bin/node /opt/atheniq-console/server.mjs
 Restart=always
 RestartSec=3
 
